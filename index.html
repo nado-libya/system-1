@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منظومة الجرد السحابية الخارقة</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts (Cairo & Tajawal) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Html5-QRCode Scanner -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <!-- jsPDF & html2canvas for PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Cairo', 'sans-serif'], display: ['Tajawal', 'sans-serif'] },
+                    colors: {
+                        primary: '#0ea5e9',
+                        primaryDark: '#0284c7',
+                        secondary: '#4f46e5',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        dark: '#0f172a'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; background-color: #f1f5f9; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .tab-content { display: none; opacity: 0; transition: opacity 0.4s ease, transform 0.4s ease; transform: translateY(15px); }
+        .tab-content.active { display: block; opacity: 1; transform: translateY(0); }
+        
+        .nav-item { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .nav-item.active { color: #0ea5e9; font-weight: 800; transform: translateY(-4px); }
+        .nav-item.active i { transform: scale(1.25); text-shadow: 0 4px 10px rgba(14, 165, 233, 0.4); }
+        
+        #pdf-export-container { position: absolute; left: -9999px; top: 0; background: white; width: 800px; padding: 40px; color: black; }
+
+        .bg-animated-gradient {
+            background: linear-gradient(-45deg, #0f172a, #312e81, #0284c7, #2563eb);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        
+        .glass-card { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); }
+        .glass-input { background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); color: white; transition: all 0.3s; }
+        .glass-input::placeholder { color: rgba(255, 255, 255, 0.5); }
+        .glass-input:focus { background: rgba(0, 0, 0, 0.4); outline: none; border-color: #0ea5e9; box-shadow: 0 0 15px rgba(14,165,233,0.3); }
+        
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 3px solid white; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Custom Modal Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-gray-800 h-screen overflow-hidden flex justify-center selection:bg-primary selection:text-white">
+
+    <div class="w-full max-w-md bg-white h-full flex flex-col relative shadow-[0_0_50px_rgba(0,0,0,0.1)] overflow-hidden">
+
+        <!-- ================= LOGIN SCREEN (FULL AUTH) ================= -->
+        <div id="login-screen" class="absolute inset-0 z-50 bg-animated-gradient flex flex-col justify-center items-center px-6 transition-all duration-700">
+            <div class="glass-card p-8 rounded-[2.5rem] w-full max-w-sm text-center transform transition-transform duration-500 hover:scale-[1.02]">
+                <div class="w-24 h-24 bg-gradient-to-br from-white/20 to-white/5 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl backdrop-blur-md border border-white/20 rotate-3 hover:rotate-0 transition-all duration-300">
+                    <i class="fas fa-boxes-stacked text-4xl text-white drop-shadow-lg"></i>
+                </div>
+                <h1 class="text-3xl font-display font-black text-white mb-2 tracking-wide" id="login-sys-name">المنظومة السحابية</h1>
+                <p class="text-blue-200 text-xs mb-8 font-light uppercase tracking-widest">Ultimate Inventory Edition</p>
+
+                <!-- Tabs -->
+                <div class="flex mb-6 bg-black/30 rounded-2xl p-1 relative">
+                    <div id="auth-toggle-bg" class="absolute top-1 bottom-1 w-[48%] bg-primary rounded-xl transition-transform duration-300 left-1 shadow-lg"></div>
+                    <button type="button" onclick="app.toggleAuthMode('login')" id="btn-mode-login" class="flex-1 py-3 text-white text-sm font-bold z-10 relative">دخول</button>
+                    <button type="button" onclick="app.toggleAuthMode('signup')" id="btn-mode-signup" class="flex-1 py-3 text-white/50 text-sm font-bold z-10 relative">حساب جديد</button>
+                </div>
+
+                <form onsubmit="event.preventDefault(); app.handleAuth();" class="space-y-4 text-right">
+                    <div>
+                        <label class="text-white/70 text-[10px] font-bold mb-1 block px-2 uppercase tracking-wider">البريد الإلكتروني</label>
+                        <input type="email" id="auth-email" required placeholder="example@email.com" class="w-full glass-input rounded-2xl p-4 text-left font-mono" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="text-white/70 text-[10px] font-bold mb-1 block px-2 uppercase tracking-wider">كلمة المرور</label>
+                        <input type="password" id="auth-pass" required placeholder="••••••••" class="w-full glass-input rounded-2xl p-4 text-left tracking-widest font-mono" dir="ltr">
+                    </div>
+                    
+                    <button type="submit" id="auth-submit-btn" class="w-full bg-primary hover:bg-primaryDark text-white font-bold py-4 rounded-2xl shadow-[0_10px_20px_rgba(14,165,233,0.3)] transition-all active:scale-95 flex justify-center items-center gap-3 mt-6">
+                        <span id="auth-btn-text">تسجيل الدخول</span>
+                        <i id="auth-btn-icon" class="fas fa-arrow-left"></i>
+                    </button>
+                </form>
+            </div>
+            <p class="text-white/40 text-[10px] mt-8 font-mono">Secured by AES-256 Cloud Encryption</p>
+        </div>
+
+        <!-- ================= TOP HEADER ================= -->
+        <header id="app-header" class="bg-white text-dark p-4 flex justify-between items-center hidden z-10 border-b border-slate-100 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-gradient-to-br from-primary to-secondary text-white rounded-2xl flex items-center justify-center font-bold shadow-md">
+                    <i class="fas fa-cloud text-xl"></i>
+                </div>
+                <div>
+                    <h2 class="font-display font-black leading-tight text-xl tracking-tight text-slate-800" id="header-sys-name">المنظومة</h2>
+                    <div class="flex items-center gap-1 mt-0.5">
+                        <div class="w-2 h-2 rounded-full bg-success animate-pulse"></div>
+                        <p class="text-[10px] text-slate-400 font-bold" id="current-user-display">متصل</p>
+                    </div>
+                </div>
+            </div>
+            <button onclick="app.logout()" class="w-10 h-10 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center hover:bg-red-50 hover:text-danger transition active:scale-90">
+                <i class="fas fa-sign-out-alt text-lg"></i>
+            </button>
+        </header>
+
+        <!-- ================= MAIN CONTENT ================= -->
+        <main class="flex-1 overflow-y-auto pb-28 bg-slate-50 hidden relative custom-scrollbar" id="main-content">
+            
+            <div id="data-loading" class="absolute inset-0 bg-white/90 backdrop-blur-md z-40 flex flex-col items-center justify-center hidden">
+                <div class="w-16 h-16 border-4 border-slate-200 border-t-primary rounded-full animation-spin mb-4" style="animation: spin 1s linear infinite;"></div>
+                <p class="text-slate-600 font-bold font-display tracking-wide">جاري مزامنة السحابة...</p>
+            </div>
+
+            <!-- 1. DASHBOARD -->
+            <div id="view-home" class="tab-content active p-5">
+                <div class="flex justify-between items-end mb-6">
+                    <div>
+                        <p class="text-sm text-slate-500 font-bold">مرحباً بك في</p>
+                        <h3 class="text-2xl font-display font-black text-slate-800">لوحة التحكم</h3>
+                    </div>
+                    <span class="bg-primary/10 text-primary px-3 py-1 rounded-lg text-xs font-bold" id="dash-date">اليوم</span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-white p-5 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col items-center hover:shadow-md transition group">
+                        <div class="w-12 h-12 bg-blue-50 text-primary rounded-2xl flex items-center justify-center mb-3 text-xl group-hover:scale-110 transition"><i class="fas fa-box-open"></i></div>
+                        <span class="text-3xl font-display font-black text-slate-800" id="stat-total-products">0</span>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">إجمالي المنتجات</span>
+                    </div>
+                    <div class="bg-white p-5 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col items-center hover:shadow-md transition group">
+                        <div class="w-12 h-12 bg-emerald-50 text-success rounded-2xl flex items-center justify-center mb-3 text-xl group-hover:scale-110 transition"><i class="fas fa-clipboard-check"></i></div>
+                        <span class="text-3xl font-display font-black text-slate-800" id="stat-audited">0</span>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">تم جردها</span>
+                    </div>
+                    <div class="bg-white p-5 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col items-center hover:shadow-md transition group">
+                        <div class="w-12 h-12 bg-red-50 text-danger rounded-2xl flex items-center justify-center mb-3 text-xl group-hover:scale-110 transition"><i class="fas fa-arrow-trend-down"></i></div>
+                        <span class="text-3xl font-display font-black text-slate-800" id="stat-shortage">0</span>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">أصناف بها نقص</span>
+                    </div>
+                    <div class="bg-white p-5 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col items-center hover:shadow-md transition group">
+                        <div class="w-12 h-12 bg-amber-50 text-warning rounded-2xl flex items-center justify-center mb-3 text-xl group-hover:scale-110 transition"><i class="fas fa-arrow-trend-up"></i></div>
+                        <span class="text-3xl font-display font-black text-slate-800" id="stat-surplus">0</span>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">أصناف بها زيادة</span>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-primary to-secondary text-white rounded-[2rem] p-6 shadow-[0_10px_30px_rgba(79,70,229,0.3)] relative overflow-hidden group cursor-pointer" onclick="app.nav('audit'); app.openScanner()">
+                    <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-3xl group-hover:scale-150 transition duration-700"></div>
+                    <div class="relative z-10 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-xl font-display font-black mb-1">إجراء جرد ذكي</h3>
+                            <p class="text-white/70 text-xs">اضغط هنا لفتح الكاميرا والبدء</p>
+                        </div>
+                        <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-2xl backdrop-blur-sm group-hover:rotate-12 transition">
+                            <i class="fas fa-barcode"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PRODUCTS -->
+            <div id="view-products" class="tab-content p-5">
+                <div class="flex justify-between items-end mb-5">
+                    <div>
+                        <p class="text-sm text-slate-500 font-bold">قاعدة البيانات</p>
+                        <h3 class="text-2xl font-display font-black text-slate-800">المنتجات</h3>
+                    </div>
+                    <button onclick="app.openModal('addProductModal', true)" class="bg-dark text-white px-4 py-2 rounded-xl flex items-center gap-2 shadow-lg active:scale-95 transition hover:bg-slate-800">
+                        <i class="fas fa-plus text-sm"></i> <span class="font-bold text-sm">منتج جديد</span>
+                    </button>
+                </div>
+                
+                <div class="relative mb-4">
+                    <input type="text" id="search-products" oninput="app.renderProducts()" placeholder="ابحث بالاسم، الباركود، أو القسم..." class="w-full bg-white border border-slate-200 rounded-2xl py-4 px-5 pl-12 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none shadow-sm transition text-sm">
+                    <i class="fas fa-search absolute left-5 top-5 text-slate-400"></i>
+                </div>
+
+                <div class="flex gap-2 mb-6 overflow-x-auto pb-2 custom-scrollbar" id="category-filters-container">
+                    <!-- Dynamic Categories -->
+                </div>
+
+                <div id="products-list" class="space-y-3">
+                    <!-- Products -->
+                </div>
+            </div>
+
+            <!-- 3. AUDIT -->
+            <div id="view-audit" class="tab-content p-5">
+                <div class="mb-6">
+                    <p class="text-sm text-slate-500 font-bold">تسجيل الكميات</p>
+                    <h3 class="text-2xl font-display font-black text-slate-800">نظام الجرد</h3>
+                </div>
+                
+                <div class="flex gap-2 mb-8 bg-white p-2 rounded-3xl shadow-sm border border-slate-100">
+                    <input type="text" id="audit-search" placeholder="أدخل الكود أو ابحث بالاسم..." class="flex-1 bg-transparent py-3 px-4 outline-none text-right font-bold text-slate-700">
+                    <button onclick="app.searchForAudit()" class="bg-primary text-white px-5 rounded-2xl shadow-md active:scale-95 transition font-bold"><i class="fas fa-search"></i></button>
+                    <button onclick="app.openScanner()" class="bg-slate-800 text-white w-14 rounded-2xl shadow-md active:scale-95 transition flex items-center justify-center text-xl"><i class="fas fa-camera"></i></button>
+                </div>
+
+                <!-- Active Item -->
+                <div id="audit-active-item" class="hidden bg-white p-6 rounded-[2rem] shadow-xl border border-blue-50 relative overflow-hidden transform transition-all">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-secondary"></div>
+                    
+                    <div class="flex justify-between items-start mb-6 pt-2">
+                        <div>
+                            <span class="text-[10px] font-bold text-primary bg-primary/10 px-2 py-1 rounded-md mb-2 inline-block" id="audit-item-cat">القسم</span>
+                            <h4 class="font-display font-black text-xl text-slate-800 leading-tight" id="audit-item-name">اسم المنتج</h4>
+                            <p class="text-slate-400 text-sm mt-1 font-mono tracking-wider bg-slate-50 inline-block px-2 rounded" id="audit-item-code">12345</p>
+                        </div>
+                        <div class="text-left">
+                            <p class="text-[10px] text-slate-400 font-bold mb-1">سعر البيع</p>
+                            <p class="text-lg font-black text-slate-800"><span id="audit-item-price">0</span><span class="text-xs text-slate-500 ml-1">د.ل</span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-50 rounded-3xl p-5 flex justify-between items-center mb-6 border border-slate-100">
+                        <div class="text-center flex-1">
+                            <p class="text-xs text-slate-500 font-bold mb-1">النظام (المسجل)</p>
+                            <div class="text-3xl font-display font-black text-slate-400" id="audit-item-original">0</div>
+                        </div>
+                        <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-slate-300 shadow-sm border border-slate-100"><i class="fas fa-arrow-left"></i></div>
+                        <div class="text-center flex-1">
+                            <p class="text-xs text-primary font-bold mb-1">الفعلي (الآن)</p>
+                            <input type="number" id="audit-actual-qty" class="text-4xl font-display font-black text-center text-primary bg-transparent border-b-2 border-primary/30 w-20 focus:border-primary outline-none transition-colors mx-auto" oninput="app.calculateAuditDiff()">
+                        </div>
+                    </div>
+
+                    <div id="audit-result-box" class="hidden rounded-2xl p-4 mb-6 text-center font-bold text-lg transition-all border">
+                        <span id="audit-diff-text"></span>
+                    </div>
+
+                    <button onclick="app.saveAudit()" class="w-full bg-dark text-white font-black py-4 rounded-2xl shadow-[0_8px_20px_rgba(15,23,42,0.2)] hover:bg-black active:scale-95 transition flex items-center justify-center gap-3 text-lg">
+                        <span>اعتماد وحفظ سحابي</span> <i class="fas fa-cloud-check text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="mt-10">
+                    <div class="flex justify-between items-center mb-4 px-2">
+                        <h4 class="font-bold text-slate-500 text-sm">سجل العمليات الأخير</h4>
+                    </div>
+                    <div id="audit-history-list" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- 4. REPORTS -->
+            <div id="view-reports" class="tab-content p-5">
+                <div class="mb-6">
+                    <p class="text-sm text-slate-500 font-bold">التحليل المالي</p>
+                    <h3 class="text-2xl font-display font-black text-slate-800">التقارير</h3>
+                </div>
+                
+                <div class="bg-dark text-white rounded-[2rem] shadow-xl p-6 mb-8 relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-primary/20 rounded-full blur-3xl"></div>
+                    <h4 class="font-bold text-slate-300 mb-6 text-sm flex items-center gap-2"><i class="fas fa-chart-line text-primary"></i> خلاصة الجرد المالي</h4>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+                            <p class="text-xs text-slate-400 mb-1">أصناف متطابقة</p>
+                            <p class="text-2xl font-black text-success" id="rep-match">0</p>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+                            <p class="text-xs text-slate-400 mb-1">إجمالي المجرود</p>
+                            <p class="text-2xl font-black text-white" id="rep-audited">0</p>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+                            <p class="text-xs text-slate-400 mb-1">أصناف بها زيادة</p>
+                            <p class="text-2xl font-black text-warning" id="rep-surplus">0</p>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+                            <p class="text-xs text-slate-400 mb-1">أصناف بها عجز</p>
+                            <p class="text-2xl font-black text-danger" id="rep-shortage">0</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-red-500/10 border border-red-500/20 rounded-2xl p-4 flex justify-between items-center">
+                        <span class="text-sm text-red-200 font-bold">إجمالي الخسارة (العجز):</span> 
+                        <span class="text-xl font-black text-red-400" id="rep-val-loss">0 د.ل</span>
+                    </div>
+                </div>
+
+                <h4 class="font-bold text-slate-800 mb-4 text-sm px-2">تصدير واستخراج البيانات</h4>
+                <div class="grid grid-cols-1 gap-3">
+                    
+                    <button onclick="app.exportCSV()" class="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl flex items-center justify-between active:scale-95 transition">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-xl shadow-sm"><i class="fas fa-file-excel"></i></div>
+                            <div class="text-right">
+                                <h5 class="font-bold text-emerald-900 text-sm">تصدير إلى Excel (CSV)</h5>
+                                <p class="text-[10px] text-emerald-600 mt-0.5">تحميل قاعدة البيانات كاملة</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-download text-emerald-300"></i>
+                    </button>
+
+                    <button onclick="app.generatePDF(1)" class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center justify-between active:scale-95 transition shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-blue-50 text-primary rounded-xl flex items-center justify-center text-xl shadow-sm"><i class="fas fa-file-pdf"></i></div>
+                            <div class="text-right">
+                                <h5 class="font-bold text-slate-800 text-sm">تقرير PDF شامل</h5>
+                                <p class="text-[10px] text-slate-400 mt-0.5">صالح للطباعة والاعتماد</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-download text-slate-300"></i>
+                    </button>
+
+                    <button onclick="app.generatePDF(2)" class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center justify-between active:scale-95 transition shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-red-50 text-danger rounded-xl flex items-center justify-center text-xl shadow-sm"><i class="fas fa-file-circle-exclamation"></i></div>
+                            <div class="text-right">
+                                <h5 class="font-bold text-slate-800 text-sm">تقرير PDF للفروقات</h5>
+                                <p class="text-[10px] text-slate-400 mt-0.5">لعرض النقص والزيادة فقط</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-download text-slate-300"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5. SETTINGS -->
+            <div id="view-settings" class="tab-content p-5">
+                <div class="mb-6">
+                    <p class="text-sm text-slate-500 font-bold">التكوين والتخصيص</p>
+                    <h3 class="text-2xl font-display font-black text-slate-800">الإعدادات</h3>
+                </div>
+                
+                <div class="bg-white rounded-[2rem] shadow-sm border border-slate-100 p-6 mb-6">
+                    <h4 class="font-bold text-slate-800 text-sm border-b border-slate-50 pb-3 mb-4 flex items-center gap-2"><i class="fas fa-building text-primary"></i> بيانات المنشأة</h4>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">اسم المنظومة (المحل/الشركة)</label>
+                            <input type="text" id="set-sysname" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-primary transition font-bold text-slate-700" onchange="app.saveSettings()">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">الفرع الحالي</label>
+                            <input type="text" id="set-branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-primary transition font-bold text-slate-700" onchange="app.saveSettings()">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">اسم المسؤول / الموظف</label>
+                            <input type="text" id="set-user" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-primary transition font-bold text-slate-700" onchange="app.saveSettings()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[2rem] shadow-sm border border-slate-100 p-6 mb-6">
+                    <h4 class="font-bold text-slate-800 text-sm border-b border-slate-50 pb-3 mb-4 flex items-center gap-2"><i class="fas fa-tags text-primary"></i> إدارة الأقسام</h4>
+                    <div class="flex gap-2 mb-5">
+                        <input type="text" id="new-cat-input" placeholder="اسم القسم الجديد..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:border-primary text-sm font-bold">
+                        <button onclick="app.addCategory()" class="bg-dark text-white px-5 rounded-xl font-bold shadow-md active:scale-95 transition"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div id="settings-categories-list" class="flex flex-col gap-2">
+                        <!-- Dynamic categories -->
+                    </div>
+                </div>
+
+                <div class="bg-red-50 rounded-[2rem] border border-red-100 p-6 text-center">
+                    <h4 class="font-black text-danger text-sm mb-3 flex items-center justify-center gap-2"><i class="fas fa-triangle-exclamation"></i> منطقة الخطر</h4>
+                    <button onclick="app.resetAuditData()" class="w-full bg-white text-danger border border-red-200 font-bold py-3 rounded-xl shadow-sm hover:bg-danger hover:text-white active:scale-95 transition text-sm flex justify-center items-center gap-2">
+                        <i class="fas fa-trash-can"></i> تصفير سجلات الجرد (البدء من جديد)
+                    </button>
+                </div>
+                
+                <div class="text-center mt-8 pb-4">
+                    <p class="text-xs text-slate-400 font-mono font-bold">Ultimate Edition v3.0</p>
+                    <p class="text-[10px] text-slate-300 font-mono mt-1">Secured Cloud Architecture</p>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- ================= BOTTOM NAVIGATION ================= -->
+        <nav id="bottom-nav" class="bg-white border-t border-slate-100 flex justify-between px-3 pb-6 pt-3 hidden z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.03)] rounded-t-3xl absolute bottom-0 w-full">
+            <button onclick="app.nav('home')" class="nav-item active flex-1 flex flex-col items-center justify-center p-2 text-slate-400">
+                <i class="fas fa-home text-[22px] mb-1.5"></i>
+                <span class="text-[10px] font-bold">الرئيسية</span>
+            </button>
+            <button onclick="app.nav('products')" class="nav-item flex-1 flex flex-col items-center justify-center p-2 text-slate-400">
+                <i class="fas fa-boxes-stacked text-[22px] mb-1.5"></i>
+                <span class="text-[10px] font-bold">المنتجات</span>
+            </button>
+            <div class="flex-1 flex justify-center -mt-8 relative">
+                <div class="absolute inset-0 bg-slate-50 rounded-full w-16 h-16 mx-auto -top-2 shadow-inner border border-slate-100"></div>
+                <button onclick="app.nav('audit'); app.openScanner()" class="relative z-10 w-14 h-14 bg-gradient-to-tr from-primary to-secondary text-white rounded-full shadow-[0_8px_20px_rgba(14,165,233,0.4)] flex items-center justify-center text-2xl active:scale-90 transition-transform">
+                    <i class="fas fa-barcode"></i>
+                </button>
+            </div>
+            <button onclick="app.nav('reports')" class="nav-item flex-1 flex flex-col items-center justify-center p-2 text-slate-400">
+                <i class="fas fa-chart-pie text-[22px] mb-1.5"></i>
+                <span class="text-[10px] font-bold">التقارير</span>
+            </button>
+            <button onclick="app.nav('settings')" class="nav-item flex-1 flex flex-col items-center justify-center p-2 text-slate-400">
+                <i class="fas fa-gear text-[22px] mb-1.5"></i>
+                <span class="text-[10px] font-bold">الإعدادات</span>
+            </button>
+        </nav>
+
+        <!-- ================= MODALS ================= -->
+        
+        <!-- Add/Edit Product Modal -->
+        <div id="addProductModal" class="hidden absolute inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-end justify-center transition-opacity">
+            <div class="bg-white w-full rounded-t-[2.5rem] p-6 transform transition-transform duration-300 translate-y-full shadow-2xl" id="addProductForm">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-display font-black text-slate-800" id="modal-product-title">إضافة منتج للسحابة</h3>
+                    <div class="flex gap-2">
+                        <button type="button" id="btn-delete-product" onclick="app.deleteProduct()" class="hidden w-8 h-8 bg-red-50 rounded-full text-danger hover:bg-red-100 transition flex items-center justify-center"><i class="fas fa-trash"></i></button>
+                        <button type="button" onclick="app.closeModal('addProductModal')" class="w-8 h-8 bg-slate-100 rounded-full text-slate-500 hover:bg-slate-200 transition flex items-center justify-center"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>
+                
+                <form onsubmit="event.preventDefault(); app.saveProduct();" class="space-y-4 max-h-[70vh] overflow-y-auto pb-4 px-1 custom-scrollbar">
+                    <input type="hidden" id="p-id">
+                    
+                    <div>
+                        <label class="text-[10px] text-slate-400 font-bold ml-1 mb-1 block uppercase tracking-wider">اسم المنتج *</label>
+                        <input type="text" id="p-name" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition font-bold text-slate-700 text-sm">
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <div class="flex-1">
+                            <label class="text-[10px] text-slate-400 font-bold ml-1 mb-1 block uppercase tracking-wider">الكود / الباركود (اختياري)</label>
+                            <div class="flex shadow-sm rounded-xl">
+                                <input type="text" id="p-code" placeholder="تلقائي إن تُرك فارغاً" class="w-full bg-slate-50 border border-slate-200 border-l-0 rounded-r-xl p-3 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition font-mono text-sm" dir="ltr">
+                                <button type="button" onclick="app.openScannerForInput()" class="bg-slate-800 text-white px-4 rounded-l-xl hover:bg-black transition"><i class="fas fa-camera"></i></button>
+                            </div>
+                        </div>
+                        <div class="w-1/3">
+                            <label class="text-[10px] text-slate-400 font-bold ml-1 mb-1 block uppercase tracking-wider">القسم</label>
+                            <select id="p-cat" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-primary/20 transition text-sm font-bold text-slate-700">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <div class="flex-1">
+                            <label class="text-[10px] text-slate-400 font-bold ml-1 mb-1 block uppercase tracking-wider">الكمية الفعلية *</label>
+                            <input type="number" id="p-qty" required min="0" class="w-full bg-blue-50/50 border border-blue-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-primary/20 text-center font-display font-black text-xl text-primary">
+                        </div>
+                        <div class="flex-1">
+                            <label class="text-[10px] text-slate-400 font-bold ml-1 mb-1 block uppercase tracking-wider">سعر البيع</label>
+                            <input type="number" id="p-price" step="0.01" value="0" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-primary/20 text-center font-bold text-lg text-slate-700">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-save-product" class="w-full bg-primary text-white font-black py-4 rounded-xl shadow-[0_8px_15px_rgba(14,165,233,0.3)] mt-6 active:scale-95 transition flex justify-center items-center gap-2 text-lg hover:bg-primaryDark">
+                        <span>حفظ في السحابة</span> <i class="fas fa-cloud-arrow-up"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Scanner Modal -->
+        <div id="scannerModal" class="hidden absolute inset-0 z-[60] bg-black flex flex-col transition-opacity">
+            <div class="p-4 flex justify-between items-center text-white bg-black/60 backdrop-blur-md absolute top-0 w-full z-10 border-b border-white/10">
+                <h3 class="font-display font-bold">الماسح الضوئي الذكي</h3>
+                <button type="button" onclick="app.closeScanner()" class="w-10 h-10 bg-white/10 rounded-full active:scale-90 transition flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="reader" class="flex-1 w-full bg-black flex items-center justify-center"></div>
+            <div class="p-6 text-center text-white bg-black/60 backdrop-blur-md absolute bottom-0 w-full border-t border-white/10">
+                <p class="text-sm font-light"><i class="fas fa-crosshairs text-primary mr-2"></i> وجه الكاميرا نحو الباركود للالتقاط</p>
+            </div>
+        </div>
+
+        <!-- Category Edit Modal -->
+        <div id="editCatModal" class="hidden absolute inset-0 z-[60] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity">
+            <div class="bg-white w-full rounded-3xl p-6 shadow-2xl transform transition-transform scale-90" id="editCatForm">
+                <h3 class="text-lg font-black text-slate-800 mb-4">تعديل اسم القسم</h3>
+                <p class="text-xs text-slate-500 mb-4 bg-blue-50 p-3 rounded-xl border border-blue-100"><i class="fas fa-info-circle text-primary mr-1"></i> سيتم تحديث جميع المنتجات المرتبطة بهذا القسم تلقائياً.</p>
+                <input type="hidden" id="edit-cat-old">
+                <input type="text" id="edit-cat-new" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 outline-none focus:border-primary transition font-bold mb-5">
+                <div class="flex gap-2">
+                    <button onclick="app.saveCategoryEdit()" class="flex-1 bg-primary text-white font-bold py-3 rounded-xl shadow-md active:scale-95">حفظ التعديل</button>
+                    <button onclick="app.closeModal('editCatModal')" class="flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl active:scale-95">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="absolute top-10 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-2xl transition-all duration-400 opacity-0 pointer-events-none z-[70] flex items-center gap-3 font-bold text-sm min-w-max border border-slate-700">
+            <i id="toast-icon" class="fas fa-check-circle text-success text-lg"></i>
+            <span id="toast-msg">تمت العملية</span>
+        </div>
+
+    </div>
+
+    <!-- PDF RENDER TEMPLATE (HIDDEN) -->
+    <div id="pdf-export-container"></div>
+
+    <!-- ================= FIREBASE & APP LOGIC ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        // Using Standard Email/Password Auth as requested for the "Ultimate" real experience
+        import { getAuth, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        let firebaseConfig = {};
+        try { firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {}; } catch(e) {}
+
+        const fApp = initializeApp(firebaseConfig);
+        const auth = getAuth(fApp);
+        const db = getFirestore(fApp);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bofa-cloud-app';
+
+        window.app = {
+            data: {
+                products: [],
+                audits: {}, 
+                categories: [],
+                settings: { branch: 'الفرع الرئيسي', user: 'المدير', systemName: 'BOFA' }
+            },
+            currentCategory: 'all',
+            html5QrcodeScanner: null,
+            scannerTarget: null,
+            userId: null,
+            unsubscribes: [], 
+            authMode: 'login',
+
+            init: function() {
+                document.getElementById('dash-date').innerText = new Date().toLocaleDateString('ar-LY', { weekday:'long', year:'numeric', month:'short', day:'numeric' });
+                
+                // Close modals on outside click
+                ['addProductModal', 'editCatModal'].forEach(id => {
+                    document.getElementById(id).addEventListener('click', (e) => {
+                        if(e.target.id === id) this.closeModal(id);
+                    });
+                });
+
+                // Rule 3: Auth Before Queries. Canvas provides token, but we allow real Email/Pass too.
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !auth.currentUser) {
+                         // We don't force login if they want normal email/pass, we wait for user action.
+                         // But if token exists, we can sign in anonymously as fallback if they haven't created an account yet.
+                         // For this "Super" version, we rely strictly on the UI login screen.
+                    }
+                };
+                initAuth();
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        this.userId = user.uid;
+                        await this.fetchInitialProfile();
+                        this.showMainApp();
+                        this.setupDatabaseListeners();
+                    } else {
+                        this.userId = null;
+                        this.showLoginScreen();
+                        this.clearListeners();
+                    }
+                });
+            },
+
+            // --- AUTHENTICATION (Real Email/Password) ---
+            toggleAuthMode: function(mode) {
+                this.authMode = mode;
+                const bg = document.getElementById('auth-toggle-bg');
+                const btnLogin = document.getElementById('btn-mode-login');
+                const btnSignup = document.getElementById('btn-mode-signup');
+                const btnSubmit = document.getElementById('auth-btn-text');
+
+                if(mode === 'login') {
+                    bg.style.transform = 'translateX(0)';
+                    btnLogin.classList.replace('text-white/50', 'text-white');
+                    btnSignup.classList.replace('text-white', 'text-white/50');
+                    btnSubmit.innerText = 'تسجيل الدخول';
+                } else {
+                    bg.style.transform = 'translateX(-104%)'; // adjusted for padding
+                    btnSignup.classList.replace('text-white/50', 'text-white');
+                    btnLogin.classList.replace('text-white', 'text-white/50');
+                    btnSubmit.innerText = 'إنشاء حساب سحابي';
+                }
+            },
+
+            handleAuth: async function() {
+                const email = document.getElementById('auth-email').value.trim();
+                const pass = document.getElementById('auth-pass').value;
+                const btn = document.getElementById('auth-submit-btn');
+                const btnText = document.getElementById('auth-btn-text');
+                const icon = document.getElementById('auth-btn-icon');
+                
+                if(pass.length < 6) return this.showToast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+                
+                const origText = btnText.innerText;
+                btnText.innerHTML = `<div class="spinner"></div>`;
+                icon.classList.add('hidden');
+                btn.disabled = true;
+
+                try {
+                    if(this.authMode === 'login') {
+                        await signInWithEmailAndPassword(auth, email, pass);
+                        this.showToast('مرحباً بعودتك!', 'success');
+                    } else {
+                        await createUserWithEmailAndPassword(auth, email, pass);
+                        this.showToast('تم إنشاء الحساب السحابي بنجاح', 'success');
+                    }
+                } catch(error) {
+                    console.error("Auth Error:", error);
+                    let msg = 'حدث خطأ في الاتصال';
+                    if(error.code === 'auth/email-already-in-use') msg = 'البريد مستخدم مسبقاً';
+                    if(error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') msg = 'البيانات غير صحيحة';
+                    
+                    // Fallback for strict sandbox environments where Email/Pass might be blocked by project settings
+                    if(error.code === 'auth/operation-not-allowed') {
+                        msg = 'جاري استخدام الدخول الاحتياطي للبيئة الحالية...';
+                        this.showToast(msg, 'info');
+                        try {
+                            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+                            else await signInAnonymously(auth);
+                        } catch(fallbackErr) {
+                            this.showToast('فشل الدخول الاحتياطي', 'error');
+                        }
+                    } else {
+                        this.showToast(msg, 'error');
+                    }
+                } finally {
+                    btnText.innerText = origText;
+                    icon.classList.remove('hidden');
+                    btn.disabled = false;
+                }
+            },
+
+            logout: async function() {
+                try {
+                    await signOut(auth);
+                } catch(error) {
+                    this.showToast('خطأ في تسجيل الخروج', 'error');
+                }
+            },
+
+            fetchInitialProfile: async function() {
+                // Fetch settings once just to get the system name for the header before snapshot kicks in
+                try {
+                    const docSnap = await getDoc(doc(db, 'artifacts', appId, 'users', this.userId, 'config', 'data'));
+                    if (docSnap.exists()) {
+                        const d = docSnap.data();
+                        if(d.settings) {
+                            this.data.settings = d.settings;
+                            this.updateSystemNameUI();
+                        }
+                    }
+                } catch(e) {}
+            },
+
+            showMainApp: function() {
+                document.getElementById('login-screen').classList.replace('opacity-100', 'opacity-0');
+                document.getElementById('data-loading').classList.remove('hidden');
+                
+                setTimeout(() => {
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('app-header').classList.remove('hidden');
+                    document.getElementById('main-content').classList.remove('hidden');
+                    document.getElementById('bottom-nav').classList.remove('hidden');
+                    this.nav('home');
+                }, 500);
+            },
+
+            showLoginScreen: function() {
+                document.getElementById('app-header').classList.add('hidden');
+                document.getElementById('main-content').classList.add('hidden');
+                document.getElementById('bottom-nav').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('login-screen').classList.replace('opacity-0', 'opacity-100');
+                }, 50);
+            },
+
+            // --- DATABASE LISTENERS ---
+            setupDatabaseListeners: function() {
+                this.clearListeners();
+                if(!this.userId) return;
+
+                const dbPrefix = ['artifacts', appId, 'users', this.userId];
+
+                // 1. Products
+                const prodRef = collection(db, ...dbPrefix, 'products');
+                this.unsubscribes.push(onSnapshot(prodRef, (snap) => {
+                    this.data.products = snap.docs.map(d => ({id: d.id, ...d.data()}));
+                    this.renderProducts();
+                    this.renderDashboard();
+                    this.hideLoading();
+                }, (e) => console.error(e)));
+
+                // 2. Audits
+                const auditsRef = collection(db, ...dbPrefix, 'audits');
+                this.unsubscribes.push(onSnapshot(auditsRef, (snap) => {
+                    this.data.audits = {};
+                    snap.docs.forEach(d => { this.data.audits[d.id] = d.data(); });
+                    this.renderDashboard();
+                    this.renderAuditHistory();
+                    if(document.getElementById('view-reports').classList.contains('active')) this.renderReportsSummary();
+                }, (e) => console.error(e)));
+
+                // 3. Settings & Config
+                const configRef = doc(db, ...dbPrefix, 'config', 'data');
+                this.unsubscribes.push(onSnapshot(configRef, (snap) => {
+                    if(snap.exists()) {
+                        const d = snap.data();
+                        this.data.categories = d.categories || ['عام', 'إلكترونيات', 'ملابس'];
+                        if(d.settings) {
+                            this.data.settings = {...this.data.settings, ...d.settings};
+                        }
+                    } else {
+                        this.data.categories = ['عام', 'إلكترونيات', 'ملابس'];
+                        this.saveConfigDoc(); 
+                    }
+                    
+                    document.getElementById('set-branch').value = this.data.settings.branch;
+                    document.getElementById('set-user').value = this.data.settings.user;
+                    document.getElementById('set-sysname').value = this.data.settings.systemName || 'BOFA';
+                    document.getElementById('current-user-display').innerText = this.data.settings.user;
+                    
+                    this.updateSystemNameUI();
+                    this.renderCategoriesUI();
+                }, (e) => console.error(e)));
+            },
+
+            clearListeners: function() {
+                this.unsubscribes.forEach(unsub => unsub());
+                this.unsubscribes = [];
+            },
+
+            hideLoading: function() {
+                document.getElementById('data-loading').classList.add('hidden');
+            },
+
+            updateSystemNameUI: function() {
+                const name = this.data.settings.systemName || 'المنظومة';
+                document.getElementById('header-sys-name').innerText = name;
+                document.getElementById('login-sys-name').innerText = name;
+            },
+
+            saveConfigDoc: async function() {
+                if(!this.userId) return;
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', this.userId, 'config', 'data'), {
+                        categories: this.data.categories,
+                        settings: this.data.settings
+                    });
+                } catch(e) { console.error("Error saving config", e); }
+            },
+
+            saveSettings: function() {
+                this.data.settings.branch = document.getElementById('set-branch').value || 'الفرع';
+                this.data.settings.user = document.getElementById('set-user').value || 'مدير';
+                this.data.settings.systemName = document.getElementById('set-sysname').value || 'المنظومة';
+                this.saveConfigDoc();
+                this.showToast('تم حفظ التكوين بنجاح');
+            },
+
+            // --- CATEGORIES (SMART CRUD) ---
+            addCategory: function() {
+                const input = document.getElementById('new-cat-input');
+                const val = input.value.trim();
+                if(!val) return;
+                if(this.data.categories.includes(val)) return this.showToast('القسم موجود مسبقاً', 'error');
+                
+                this.data.categories.push(val);
+                this.saveConfigDoc();
+                input.value = '';
+                this.showToast('تم إضافة القسم');
+            },
+
+            removeCategory: function(catName) {
+                // Check if products exist in this category
+                const inUse = this.data.products.some(p => p.category === catName);
+                if(inUse) {
+                    if(!confirm(`يوجد منتجات مسجلة في قسم "${catName}". إذا تم حذفه، ستبقى المنتجات بدون قسم محدد. هل تريد الاستمرار؟`)) return;
+                } else {
+                    if(!confirm(`هل أنت متأكد من حذف قسم "${catName}"؟`)) return;
+                }
+
+                this.data.categories = this.data.categories.filter(c => c !== catName);
+                if(this.currentCategory === catName) this.currentCategory = 'all';
+                this.saveConfigDoc();
+                this.showToast('تم حذف القسم');
+            },
+
+            openEditCategory: function(catName) {
+                document.getElementById('edit-cat-old').value = catName;
+                document.getElementById('edit-cat-new').value = catName;
+                this.openModal('editCatModal');
+            },
+
+            saveCategoryEdit: async function() {
+                const oldName = document.getElementById('edit-cat-old').value;
+                const newName = document.getElementById('edit-cat-new').value.trim();
+                
+                if(!newName || newName === oldName) return this.closeModal('editCatModal');
+                if(this.data.categories.includes(newName)) {
+                    this.showToast('الاسم الجديد موجود مسبقاً', 'error');
+                    return;
+                }
+
+                this.showToast('جاري التحديث الذكي...', 'info');
+                
+                // 1. Update Category Array
+                const index = this.data.categories.indexOf(oldName);
+                if(index > -1) this.data.categories[index] = newName;
+                await this.saveConfigDoc();
+
+                // 2. Batch update all products with old category
+                try {
+                    const batch = writeBatch(db);
+                    const productsToUpdate = this.data.products.filter(p => p.category === oldName);
+                    
+                    productsToUpdate.forEach(p => {
+                        const ref = doc(db, 'artifacts', appId, 'users', this.userId, 'products', p.id);
+                        batch.update(ref, { category: newName });
+                    });
+
+                    if(productsToUpdate.length > 0) await batch.commit();
+                    
+                    if(this.currentCategory === oldName) this.currentCategory = newName;
+                    this.closeModal('editCatModal');
+                    this.showToast(`تم تعديل القسم وتحديث ${productsToUpdate.length} منتج بنجاح`);
+                } catch(e) {
+                    console.error(e);
+                    this.showToast('حدث خطأ أثناء تحديث المنتجات', 'error');
+                }
+            },
+
+            renderCategoriesUI: function() {
+                const list = document.getElementById('settings-categories-list');
+                list.innerHTML = '';
+                this.data.categories.forEach(c => {
+                    list.innerHTML += `
+                        <div class="bg-white border border-slate-100 px-4 py-3 rounded-xl flex items-center justify-between shadow-sm">
+                            <span class="font-bold text-slate-700">${c}</span>
+                            <div class="flex gap-2">
+                                <button onclick="app.openEditCategory('${c}')" class="w-8 h-8 bg-blue-50 text-primary rounded-lg hover:bg-primary hover:text-white transition"><i class="fas fa-pen text-sm"></i></button>
+                                <button onclick="app.removeCategory('${c}')" class="w-8 h-8 bg-red-50 text-danger rounded-lg hover:bg-danger hover:text-white transition"><i class="fas fa-trash text-sm"></i></button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                const select = document.getElementById('p-cat');
+                const currentVal = select.value;
+                select.innerHTML = '';
+                this.data.categories.forEach(c => {
+                    select.innerHTML += `<option value="${c}">${c}</option>`;
+                });
+                if(this.data.categories.includes(currentVal)) select.value = currentVal;
+
+                const filterContainer = document.getElementById('category-filters-container');
+                let chipsHTML = `<button onclick="app.filterCategory('all')" class="cat-btn ${this.currentCategory==='all' ? 'bg-slate-800 text-white shadow-md' : 'bg-white text-slate-500 border border-slate-200'} px-5 py-2 rounded-xl text-sm whitespace-nowrap font-bold transition">الكل</button>`;
+                
+                this.data.categories.forEach(c => {
+                    const isActive = this.currentCategory === c;
+                    const classes = isActive ? 'bg-slate-800 text-white shadow-md' : 'bg-white text-slate-500 border border-slate-200';
+                    chipsHTML += `<button onclick="app.filterCategory('${c}')" class="cat-btn ${classes} px-5 py-2 rounded-xl text-sm whitespace-nowrap font-bold transition">${c}</button>`;
+                });
+                filterContainer.innerHTML = chipsHTML;
+            },
+
+            filterCategory: function(cat) {
+                this.currentCategory = cat;
+                this.renderCategoriesUI(); 
+                this.renderProducts();
+            },
+
+            // --- NAVIGATION ---
+            nav: function(viewId) {
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                
+                setTimeout(() => document.getElementById('view-' + viewId).classList.add('active'), 20);
+                
+                const navBtn = document.querySelector(`.nav-item[onclick="app.nav('${viewId}')"]`) || document.querySelector(`.nav-item[onclick="app.nav('${viewId}'); app.openScanner()"]`);
+                if(navBtn) navBtn.classList.add('active');
+
+                if(viewId === 'home') this.renderDashboard();
+                if(viewId === 'products') this.renderProducts();
+                if(viewId === 'reports') this.renderReportsSummary();
+            },
+
+            // --- DASHBOARD ---
+            renderDashboard: function() {
+                if(!document.getElementById('stat-total-products')) return;
+                document.getElementById('stat-total-products').innerText = this.data.products.length;
+                
+                const auditedIds = Object.keys(this.data.audits);
+                document.getElementById('stat-audited').innerText = auditedIds.length;
+                
+                let shortage = 0, surplus = 0;
+                auditedIds.forEach(id => {
+                    const diff = this.data.audits[id].diff;
+                    if(diff < 0) shortage++;
+                    if(diff > 0) surplus++;
+                });
+                
+                document.getElementById('stat-shortage').innerText = shortage;
+                document.getElementById('stat-surplus').innerText = surplus;
+            },
+
+            // --- PRODUCTS CRUD ---
+            renderProducts: function() {
+                const list = document.getElementById('products-list');
+                const search = document.getElementById('search-products').value.toLowerCase();
+                
+                list.innerHTML = '';
+                
+                let filtered = this.data.products.filter(p => {
+                    const matchCat = this.currentCategory === 'all' || p.category === this.currentCategory;
+                    // Smart Search: Name, Code, or Category
+                    const matchSearch = p.name.toLowerCase().includes(search) || p.code.toLowerCase().includes(search) || p.category.toLowerCase().includes(search);
+                    return matchCat && matchSearch;
+                });
+
+                if(filtered.length === 0) {
+                    list.innerHTML = `<div class="text-center text-slate-400 py-12 bg-white rounded-[2rem] border border-slate-100 shadow-sm"><i class="fas fa-folder-open text-5xl mb-3 opacity-30"></i><p class="font-bold">لا يوجد بيانات لعرضها</p></div>`;
+                    return;
+                }
+
+                filtered.sort((a,b) => b.createdAt - a.createdAt).forEach(p => {
+                    const auditStatus = this.data.audits[p.id];
+                    let badge = `<span class="bg-slate-100 text-slate-500 text-[10px] px-2 py-1 rounded-md font-bold">لم يجرد</span>`;
+                    
+                    if(auditStatus) {
+                        if(auditStatus.diff === 0) badge = `<span class="bg-emerald-100 text-success text-[10px] px-2 py-1 rounded-md font-bold"><i class="fas fa-check"></i> مطابق</span>`;
+                        else if(auditStatus.diff > 0) badge = `<span class="bg-amber-100 text-warning text-[10px] px-2 py-1 rounded-md font-bold"><i class="fas fa-arrow-up"></i> زيادة ${auditStatus.diff}</span>`;
+                        else badge = `<span class="bg-red-100 text-danger text-[10px] px-2 py-1 rounded-md font-bold"><i class="fas fa-arrow-down"></i> عجز ${Math.abs(auditStatus.diff)}</span>`;
+                    }
+
+                    // Low stock warning styling
+                    const isZero = p.originalQty === 0;
+                    const borderClass = isZero ? 'border-red-200' : 'border-slate-100';
+                    const iconClass = isZero ? 'text-danger bg-red-50' : 'text-slate-600 bg-slate-50';
+
+                    list.innerHTML += `
+                        <div class="bg-white p-4 rounded-2xl shadow-sm border ${borderClass} flex justify-between items-center active:scale-[0.98] transition cursor-pointer hover:shadow-md" onclick="app.editProduct('${p.id}')">
+                            <div class="flex gap-4 items-center">
+                                <div class="w-12 h-12 ${iconClass} rounded-xl flex items-center justify-center text-xl shadow-inner relative">
+                                    <i class="fas fa-box"></i>
+                                    ${isZero ? '<span class="absolute -top-1 -right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span></span>' : ''}
+                                </div>
+                                <div>
+                                    <h4 class="font-display font-black text-slate-800 text-sm">${p.name}</h4>
+                                    <div class="flex gap-2 items-center mt-1">
+                                        <p class="text-[10px] text-primary font-mono tracking-wider bg-blue-50 px-1 rounded">${p.code}</p>
+                                        <p class="text-[9px] text-slate-400 font-bold">${p.category}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-left flex flex-col items-end gap-1.5">
+                                <div class="font-black text-slate-700 text-sm bg-slate-50 px-2 py-0.5 rounded border border-slate-100">${p.originalQty}</div>
+                                ${badge}
+                            </div>
+                        </div>
+                    `;
+                });
+            },
+
+            saveProduct: async function() {
+                if(!this.userId) return;
+                const idInput = document.getElementById('p-id').value;
+                let code = document.getElementById('p-code').value.trim();
+                
+                if (!code) {
+                    code = 'SKU-' + Math.floor(100000 + Math.random() * 900000);
+                } else {
+                    if(!idInput && this.data.products.find(p => p.code === code)) {
+                        return this.showToast("هذا الباركود مسجل لمنتج آخر", "error");
+                    }
+                }
+
+                const productId = idInput || 'prod_' + Date.now();
+                const product = {
+                    name: document.getElementById('p-name').value,
+                    code: code,
+                    category: document.getElementById('p-cat').value,
+                    originalQty: parseInt(document.getElementById('p-qty').value) || 0,
+                    price: parseFloat(document.getElementById('p-price').value) || 0,
+                    createdAt: idInput ? (this.data.products.find(p=>p.id===idInput)?.createdAt || Date.now()) : Date.now()
+                };
+
+                const btn = document.getElementById('btn-save-product');
+                const origHtml = btn.innerHTML;
+                btn.innerHTML = '<div class="spinner"></div>';
+                
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', this.userId, 'products', productId), product);
+                    this.closeModal('addProductModal');
+                    this.showToast(idInput ? 'تم تحديث المنتج' : 'تمت إضافة المنتج للسحابة');
+                } catch(error) {
+                    this.showToast("فشل الحفظ", "error");
+                } finally {
+                    btn.innerHTML = origHtml;
+                }
+            },
+
+            editProduct: function(id) {
+                const p = this.data.products.find(x => x.id === id);
+                if(!p) return;
+                
+                document.getElementById('p-id').value = p.id;
+                document.getElementById('p-name').value = p.name;
+                document.getElementById('p-code').value = p.code;
+                document.getElementById('p-cat').value = p.category;
+                document.getElementById('p-qty').value = p.originalQty;
+                document.getElementById('p-price').value = p.price;
+                
+                this.openModal('addProductModal', false);
+            },
+
+            deleteProduct: async function() {
+                const id = document.getElementById('p-id').value;
+                if(!id) return;
+                
+                if(confirm("هل أنت متأكد من حذف هذا المنتج نهائياً؟ سيتم حذفه أيضاً من سجلات الجرد.")) {
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'users', this.userId, 'products', id));
+                        // Also remove audit history if exists
+                        if(this.data.audits[id]) {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'users', this.userId, 'audits', id));
+                        }
+                        this.closeModal('addProductModal');
+                        this.showToast('تم حذف المنتج', 'info');
+                    } catch(e) {
+                        this.showToast('فشل الحذف', 'error');
+                    }
+                }
+            },
+
+            // --- SCANNER LOGIC ---
+            openScanner: function() {
+                this.scannerTarget = 'audit';
+                document.getElementById('scannerModal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('scannerModal').classList.remove('opacity-0'), 10);
+                this.initHtml5Qrcode();
+            },
+            
+            openScannerForInput: function() {
+                this.scannerTarget = 'input';
+                document.getElementById('scannerModal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('scannerModal').classList.remove('opacity-0'), 10);
+                this.initHtml5Qrcode();
+            },
+
+            closeScanner: function() {
+                document.getElementById('scannerModal').classList.add('opacity-0');
+                setTimeout(() => {
+                    document.getElementById('scannerModal').classList.add('hidden');
+                    if(this.html5QrcodeScanner) {
+                        this.html5QrcodeScanner.stop().catch(e => console.log(e));
+                    }
+                }, 300);
+            },
+
+            initHtml5Qrcode: function() {
+                if(!this.html5QrcodeScanner) {
+                    this.html5QrcodeScanner = new Html5Qrcode("reader");
+                }
+                const config = { fps: 15, qrbox: { width: 250, height: 150 }, aspectRatio: 1.0 };
+                
+                this.html5QrcodeScanner.start({ facingMode: "environment" }, config, 
+                    (decodedText) => {
+                        this.playBeep();
+                        this.closeScanner();
+                        if(this.scannerTarget === 'audit') {
+                            document.getElementById('audit-search').value = decodedText;
+                            this.searchForAudit();
+                        } else if (this.scannerTarget === 'input') {
+                            document.getElementById('p-code').value = decodedText;
+                        }
+                    },
+                    (error) => {} 
+                ).catch((err) => {
+                    this.showToast("لا يمكن الوصول للكاميرا", "error");
+                    this.closeScanner();
+                });
+            },
+
+            playBeep: function() {
+                if ("vibrate" in navigator) navigator.vibrate(150);
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gainNode = ctx.createGain();
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(800, ctx.currentTime);
+                    gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+                    osc.connect(gainNode); gainNode.connect(ctx.destination);
+                    osc.start(); osc.stop(ctx.currentTime + 0.1);
+                } catch(e) {}
+            },
+
+            // --- AUDIT LOGIC ---
+            activeAuditProduct: null,
+
+            searchForAudit: function() {
+                const code = document.getElementById('audit-search').value.trim();
+                if(!code) return;
+
+                const p = this.data.products.find(x => x.code === code || x.name.includes(code));
+                if(p) {
+                    this.activeAuditProduct = p;
+                    document.getElementById('audit-item-name').innerText = p.name;
+                    document.getElementById('audit-item-code').innerText = p.code;
+                    document.getElementById('audit-item-price').innerText = p.price;
+                    document.getElementById('audit-item-original').innerText = p.originalQty;
+                    document.getElementById('audit-item-cat').innerText = p.category;
+                    
+                    const existing = this.data.audits[p.id];
+                    document.getElementById('audit-actual-qty').value = existing ? existing.actualQty : '';
+                    
+                    document.getElementById('audit-active-item').classList.remove('hidden');
+                    document.getElementById('audit-active-item').classList.add('scale-100');
+                    document.getElementById('audit-result-box').classList.add('hidden');
+                    
+                    setTimeout(() => document.getElementById('audit-actual-qty').focus(), 100);
+                    if(existing) this.calculateAuditDiff();
+
+                } else {
+                    this.showToast('المنتج غير موجود في قاعدة البيانات', 'error');
+                    document.getElementById('audit-active-item').classList.add('hidden');
+                }
+            },
+
+            calculateAuditDiff: function() {
+                if(!this.activeAuditProduct) return;
+                
+                const original = this.activeAuditProduct.originalQty;
+                const actualInput = document.getElementById('audit-actual-qty').value;
+                const resultBox = document.getElementById('audit-result-box');
+                const diffText = document.getElementById('audit-diff-text');
+                
+                if(actualInput === '') {
+                    resultBox.classList.add('hidden');
+                    return;
+                }
+
+                const actual = parseInt(actualInput) || 0;
+                const diff = actual - original;
+
+                resultBox.className = 'rounded-2xl p-4 mb-6 text-center font-bold text-lg transition-all border';
+                
+                if(diff === 0) {
+                    resultBox.classList.add('bg-emerald-50', 'text-success', 'border-emerald-200');
+                    diffText.innerHTML = `<i class="fas fa-check-circle text-2xl mb-1 block"></i> الكمية متطابقة`;
+                } else if (diff > 0) {
+                    resultBox.classList.add('bg-amber-50', 'text-warning', 'border-amber-200');
+                    diffText.innerHTML = `<i class="fas fa-arrow-up text-2xl mb-1 block"></i> يوجد فائض: ${diff} قطعة`;
+                } else {
+                    resultBox.classList.add('bg-red-50', 'text-danger', 'border-red-200');
+                    diffText.innerHTML = `<i class="fas fa-arrow-down text-2xl mb-1 block"></i> يوجد عجز: ${Math.abs(diff)} قطعة`;
+                }
+            },
+
+            saveAudit: async function() {
+                if(!this.userId || !this.activeAuditProduct) return;
+                
+                const actualInput = document.getElementById('audit-actual-qty').value;
+                if(actualInput === '') return this.showToast('الرجاء إدخال الكمية الفعلية', 'error');
+
+                const actual = parseInt(actualInput) || 0;
+                const diff = actual - this.activeAuditProduct.originalQty;
+
+                const auditData = {
+                    actualQty: actual,
+                    diff: diff,
+                    date: new Date().toISOString(),
+                    user: this.data.settings.user
+                };
+
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', this.userId, 'audits', this.activeAuditProduct.id), auditData);
+                    this.showToast('تمت المزامنة بنجاح', 'success');
+                    
+                    document.getElementById('audit-active-item').classList.add('hidden');
+                    document.getElementById('audit-search').value = '';
+                    document.getElementById('audit-search').focus();
+                } catch(e) {
+                    this.showToast("حدث خطأ أثناء الرفع", "error");
+                }
+            },
+
+            renderAuditHistory: function() {
+                const list = document.getElementById('audit-history-list');
+                list.innerHTML = '';
+                
+                const auditedArr = Object.keys(this.data.audits).map(id => ({
+                    id, ...this.data.audits[id]
+                })).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
+
+                if(auditedArr.length === 0) {
+                    list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-white rounded-2xl border border-slate-100">لا توجد عمليات جرد مسجلة بعد</p>`;
+                    return;
+                }
+
+                auditedArr.forEach(audit => {
+                    const p = this.data.products.find(x => x.id === audit.id);
+                    if(!p) return;
+
+                    let color = audit.diff === 0 ? 'text-success bg-emerald-50' : (audit.diff > 0 ? 'text-warning bg-amber-50' : 'text-danger bg-red-50');
+                    let icon = audit.diff === 0 ? 'fa-check' : (audit.diff > 0 ? 'fa-arrow-up' : 'fa-arrow-down');
+
+                    list.innerHTML += `
+                        <div class="bg-white p-3 rounded-2xl border border-slate-100 flex justify-between items-center shadow-sm">
+                            <div>
+                                <h5 class="font-bold text-slate-800 text-sm">${p.name}</h5>
+                                <p class="text-[10px] text-slate-400 mt-0.5"><i class="fas fa-user mr-1"></i> ${audit.user} &bull; ${new Date(audit.date).toLocaleTimeString('ar-LY', {hour: '2-digit', minute:'2-digit'})}</p>
+                            </div>
+                            <div class="${color} px-3 py-1.5 rounded-xl text-sm font-black flex items-center gap-2">
+                                <span>${audit.actualQty}</span> <i class="fas ${icon}"></i> 
+                            </div>
+                        </div>
+                    `;
+                });
+            },
+
+            // --- REPORTS & EXPORT ---
+            renderReportsSummary: function() {
+                let match = 0, short = 0, surp = 0, valLoss = 0;
+                Object.keys(this.data.audits).forEach(id => {
+                    const audit = this.data.audits[id];
+                    const p = this.data.products.find(x => x.id === id);
+                    if(!p) return;
+
+                    if(audit.diff === 0) match++;
+                    else if (audit.diff > 0) surp++;
+                    else { short++; valLoss += (Math.abs(audit.diff) * p.price); }
+                });
+
+                document.getElementById('rep-audited').innerText = Object.keys(this.data.audits).length;
+                document.getElementById('rep-match').innerText = match;
+                document.getElementById('rep-surplus').innerText = surp;
+                document.getElementById('rep-shortage').innerText = short;
+                document.getElementById('rep-val-loss').innerText = valLoss.toFixed(2) + ' د.ل';
+            },
+
+            resetAuditData: async function() {
+                if(!this.userId) return;
+                if(confirm("تحذير أمني: سيتم مسح كافة أرقام الجرد الحالية للبدء في جرد جديد كلياً (لن تُحذف المنتجات). هل أنت متأكد؟")) {
+                    this.showToast("جاري التصفير...", "info");
+                    try {
+                        const batch = writeBatch(db);
+                        const auditIds = Object.keys(this.data.audits);
+                        
+                        // Limit batch size if needed, but usually audits < 500 is fine
+                        auditIds.forEach(id => {
+                            const ref = doc(db, 'artifacts', appId, 'users', this.userId, 'audits', id);
+                            batch.delete(ref);
+                        });
+                        
+                        await batch.commit();
+                        this.showToast('تم تصفير المنظومة بنجاح');
+                    } catch(e) {
+                        this.showToast("خطأ أثناء التنفيذ", "error");
+                    }
+                }
+            },
+
+            exportCSV: function() {
+                // Add UTF-8 BOM so Excel opens Arabic correctly
+                let csvContent = '\uFEFF'; 
+                csvContent += 'اسم المنتج,الكود,القسم,الكمية المسجلة (نظام),الكمية الفعلية (جرد),الفرق,سعر البيع,قيمة العجز/الزيادة\n';
+                
+                this.data.products.forEach(p => {
+                    const audit = this.data.audits[p.id];
+                    const actual = audit ? audit.actualQty : 'لم يجرد';
+                    const diff = audit ? audit.diff : 0;
+                    const valDiff = audit ? (diff * p.price).toFixed(2) : 0;
+                    
+                    // Escape quotes and commas in strings
+                    const safeName = `"${p.name.replace(/"/g, '""')}"`;
+                    
+                    csvContent += `${safeName},${p.code},${p.category},${p.originalQty},${actual},${diff},${p.price},${valDiff}\n`;
+                });
+
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", `تقرير_جرد_${this.data.settings.systemName}_${new Date().toLocaleDateString('en-GB').replace(/\//g,'-')}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                this.showToast('تم تحميل ملف Excel بنجاح', 'success');
+            },
+
+            generatePDF: function(templateType) {
+                this.showToast('يتم إنشاء تقرير PDF...', 'info');
+                const container = document.getElementById('pdf-export-container');
+                container.innerHTML = ''; 
+
+                let match = 0, short = 0, surp = 0, valLoss = 0;
+                let tableRows = '';
+                
+                let auditList = [];
+                Object.keys(this.data.audits).forEach(id => {
+                    const audit = this.data.audits[id];
+                    const p = this.data.products.find(x => x.id === id);
+                    if(p) auditList.push({p, audit});
+                });
+
+                if(templateType === 2) { auditList = auditList.filter(item => item.audit.diff !== 0); }
+
+                auditList.forEach((item, index) => {
+                    const {p, audit} = item;
+                    if(audit.diff === 0) match++;
+                    else if (audit.diff > 0) surp++;
+                    else { short++; valLoss += (Math.abs(audit.diff) * p.price); }
+
+                    let statusText = audit.diff === 0 ? 'مطابق' : (audit.diff > 0 ? `+${audit.diff}` : `${audit.diff}`);
+                    let colorCode = audit.diff === 0 ? '#10b981' : (audit.diff > 0 ? '#f59e0b' : '#ef4444');
+
+                    tableRows += `
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 10px; text-align: center;">${index + 1}</td>
+                            <td style="padding: 10px; text-align: right; font-weight:bold;">${p.name} <br><span style="font-size:10px; color:#94a3b8">${p.category}</span></td>
+                            <td style="padding: 10px; text-align: center; color:#64748b; font-family: monospace;">${p.code}</td>
+                            <td style="padding: 10px; text-align: center;">${p.originalQty}</td>
+                            <td style="padding: 10px; text-align: center; font-weight: bold;">${audit.actualQty}</td>
+                            <td style="padding: 10px; text-align: center; color: ${colorCode}; font-weight:bold; background: ${audit.diff===0?'#ecfdf5':(audit.diff>0?'#fffbeb':'#fef2f2')}">${statusText}</td>
+                        </tr>
+                    `;
+                });
+
+                const dateStr = new Date().toLocaleDateString('ar-LY') + ' ' + new Date().toLocaleTimeString('ar-LY');
+                let title = templateType === 1 ? 'تقرير الجرد الشامل' : 'تقرير الفروقات والتسويات';
+
+                let htmlTemplate = `
+                    <div style="font-family: 'Cairo', sans-serif; direction: rtl; width: 800px; background: white; padding: 40px; color: #0f172a;">
+                        <div style="display: flex; justify-content: space-between; border-bottom: 4px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px;">
+                            <div>
+                                <h1 style="color: #0ea5e9; margin: 0; font-size: 38px; font-weight: 900;">${this.data.settings.systemName || 'BOFA'}</h1>
+                                <p style="margin: 5px 0 0 0; font-size: 16px; font-weight:bold; color: #475569;">الفرع: ${this.data.settings.branch}</p>
+                            </div>
+                            <div style="text-align: left;">
+                                <h2 style="margin: 0; font-size: 24px; color: #0f172a; font-weight: 900;">${title}</h2>
+                                <p style="margin: 5px 0 0 0; font-size: 14px; color: #64748b;">تاريخ: ${dateStr}</p>
+                                <p style="margin: 5px 0 0 0; font-size: 14px; color: #64748b;">المسؤول: ${this.data.settings.user}</p>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 15px; margin-bottom: 30px;">
+                            <div style="flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 12px; text-align: center;">
+                                <div style="font-size: 13px; color: #64748b;">مجرود</div>
+                                <div style="font-size: 24px; font-weight: 900; color:#0f172a;">${Object.keys(this.data.audits).length}</div>
+                            </div>
+                            <div style="flex: 1; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 15px; border-radius: 12px; text-align: center; color: #065f46;">
+                                <div style="font-size: 13px;">مطابق</div>
+                                <div style="font-size: 24px; font-weight: 900;">${match}</div>
+                            </div>
+                            <div style="flex: 1; background: #fef2f2; border: 1px solid #fecaca; padding: 15px; border-radius: 12px; text-align: center; color: #991b1b;">
+                                <div style="font-size: 13px;">عجز</div>
+                                <div style="font-size: 24px; font-weight: 900;">${short}</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 30px; background: #fff1f2; padding: 15px; border-right: 5px solid #ef4444; border-radius: 8px;">
+                            <strong style="font-size:16px;">إجمالي العجز المالي:</strong> <span style="color: #ef4444; font-size: 22px; font-weight:900; margin-right:10px;">${valLoss.toFixed(2)} د.ل</span>
+                        </div>
+
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 50px; font-size: 14px;">
+                            <thead>
+                                <tr style="background-color: #0f172a; color: white;">
+                                    <th style="padding: 12px; width: 5%;">#</th>
+                                    <th style="padding: 12px; text-align: right; width: 35%;">المنتج والقسم</th>
+                                    <th style="padding: 12px; width: 15%;">الكود</th>
+                                    <th style="padding: 12px; width: 15%;">النظام</th>
+                                    <th style="padding: 12px; width: 15%;">الفعلي</th>
+                                    <th style="padding: 12px; width: 15%;">الفرق</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tableRows || '<tr><td colspan="6" style="text-align:center; padding: 30px; color:#64748b; font-weight:bold;">لا توجد بيانات</td></tr>'}
+                            </tbody>
+                        </table>
+
+                        <div style="display: flex; justify-content: space-between; margin-top: 50px; text-align: center; padding-top: 30px; border-top: 2px dashed #cbd5e1;">
+                            <div style="width: 30%;">
+                                <p style="margin-bottom: 50px; color:#64748b; font-weight:bold;">توقيع المسؤول</p>
+                                <p style="border-top: 1px solid #94a3b8; padding-top: 10px; font-weight:bold;">${this.data.settings.user}</p>
+                            </div>
+                            <div style="width: 30%;">
+                                <p style="margin-bottom: 50px; color:#64748b; font-weight:bold;">اعتماد الإدارة</p>
+                                <p style="border-top: 1px solid #94a3b8; padding-top: 10px;">الختم والتوقيع</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                container.innerHTML = htmlTemplate;
+
+                setTimeout(() => {
+                    html2canvas(container.children[0], { scale: 2, useCORS: true }).then(canvas => {
+                        const imgData = canvas.toDataURL('image/png');
+                        const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+                        const pdfWidth = pdf.internal.pageSize.getWidth();
+                        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                        pdf.save(`Report_${Date.now()}.pdf`);
+                        this.showToast('تم تجهيز التقرير بنجاح');
+                    });
+                }, 500); 
+            },
+
+            // --- UTILS ---
+            openModal: function(id, isNew = true) {
+                const modal = document.getElementById(id);
+                
+                // Clear form if new product
+                if(id === 'addProductModal') {
+                    const btnDel = document.getElementById('btn-delete-product');
+                    const title = document.getElementById('modal-product-title');
+                    if(isNew) {
+                        document.getElementById('p-id').value = '';
+                        document.getElementById('p-name').value = '';
+                        document.getElementById('p-code').value = '';
+                        document.getElementById('p-qty').value = '';
+                        document.getElementById('p-price').value = '0';
+                        btnDel.classList.add('hidden');
+                        title.innerText = 'إضافة منتج للسحابة';
+                    } else {
+                        btnDel.classList.remove('hidden');
+                        title.innerText = 'تعديل بيانات المنتج';
+                    }
+                }
+
+                modal.classList.remove('hidden');
+                setTimeout(() => { modal.children[0].classList.remove('translate-y-full', 'scale-90'); }, 10);
+            },
+            closeModal: function(id) {
+                const modal = document.getElementById(id);
+                modal.children[0].classList.add('translate-y-full', 'scale-90');
+                setTimeout(() => { modal.classList.add('hidden'); }, 300);
+            },
+            showToast: function(msg, type = 'success') {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-msg').innerText = msg;
+                const icon = document.getElementById('toast-icon');
+                
+                if(type === 'success') icon.className = 'fas fa-check-circle text-success text-lg';
+                else if(type === 'error') icon.className = 'fas fa-exclamation-circle text-danger text-lg';
+                else icon.className = 'fas fa-info-circle text-primary text-lg';
+
+                toast.classList.remove('opacity-0', '-translate-y-4');
+                toast.classList.add('translate-y-0');
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', '-translate-y-4');
+                    toast.classList.remove('translate-y-0');
+                }, 3000);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            window.app.init();
+        });
+    </script>
+</body>
+</html>
